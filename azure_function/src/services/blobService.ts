@@ -1,29 +1,28 @@
 import { BlobServiceClient } from "@azure/storage-blob";
-import { config } from "../config/env";
+import { StorageConfig } from "../types/config";
+import { DocumentInfo } from "../types/document";
 
-export interface DocumentInfo {
-  name: string;
-  sizeBytes?: number;
-  contentType?: string;
-  uploadedAt?: Date;
-}
+export const blobService = (config: StorageConfig) => {
+  const container = BlobServiceClient
+    .fromConnectionString(config.connectionString)
+    .getContainerClient(config.container);
 
-const containerClient = BlobServiceClient
-  .fromConnectionString(config.storage.connectionString)
-  .getContainerClient(config.storage.container);
+  const getDocumentInfo = async (blobName: string): Promise<DocumentInfo | null> => {
+    const blob = container.getBlobClient(blobName);
+    if (!(await blob.exists())) return null;
 
-export async function getDocumentInfo(blobName: string): Promise<DocumentInfo | null> {
-  const blob = containerClient.getBlobClient(blobName);
-
-  if (!(await blob.exists())) {
-    return null;
-  }
-
-  const props = await blob.getProperties();
-  return {
-    name: blobName,
-    sizeBytes: props.contentLength,
-    contentType: props.contentType,
-    uploadedAt: props.createdOn,
+    const properties = await blob.getProperties();
+    return {
+      name: blobName,
+      sizeBytes: properties.contentLength,
+      contentType: properties.contentType,
+      uploadedAt: properties.createdOn,
+    };
   };
-}
+
+  return {
+    getDocumentInfo,
+  };
+};
+
+export type BlobService = ReturnType<typeof blobService>;
