@@ -1,21 +1,15 @@
 import { Router } from "express";
-import multer from "multer";
-import * as controller from "../controllers/documentController";
-import { HttpError } from "../types/httpError";
+import { DocumentController } from "../controllers/documentController";
+import { UploadMiddleware } from "../middlewares/uploadMiddleware";
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; 
+export const documentRoutes = (controller: DocumentController, uploads: UploadMiddleware): Router => {
+  const router = Router();
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_FILE_SIZE },
-  fileFilter: (_req, file, cb) =>
-    file.mimetype === "application/pdf"
-      ? cb(null, true)
-      : cb(new HttpError(400, "Only PDF files are allowed")),
-});
+  router.post("/upload", uploads.singlePdf, controller.upload);
+  router.get("/", controller.list);
+  router.get("/:id", controller.getById);
+  router.get("/:id/file", controller.getFile);
+  router.post("/:id/retry", controller.retry);
 
-const router = Router();
-router.post("/upload", upload.single("file"), controller.upload);
-router.get("/", controller.list);
-
-export default router;
+  return router;
+};
