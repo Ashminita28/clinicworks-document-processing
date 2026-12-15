@@ -1,24 +1,21 @@
 import "dotenv/config";
-
-function requireEnv(key: string): string {
-  const value = process.env[key];
-  if (!value) throw new Error(`Missing environment variable: ${key}`);
-  return value;
-}
-
-export interface AppConfig {
-  port: number;
-  storage: {
-    connectionString: string;
-    container: string;
-  };
-}
+import { DEFAULT_BLOB_CONTAINER, DEFAULT_PORT, DEFAULT_WORKFLOW_TIMEOUT_MS } from "../constants/serverConstants";
+import { AppConfig } from "../types/config";
+import { getBooleanEnv, getEnv, getNumberEnv, getRequiredEnv } from "../utils/envReader";
 
 const config: AppConfig = {
-  port: Number(process.env.PORT) || 3000,
+  port: getNumberEnv("PORT", DEFAULT_PORT),
   storage: {
-    connectionString: requireEnv("STORAGE_CONNECTION_STRING"),
-    container: process.env.BLOB_CONTAINER || "documents",
+    connectionString: getRequiredEnv("STORAGE_CONNECTION_STRING"),
+    container: getEnv("BLOB_CONTAINER", DEFAULT_BLOB_CONTAINER),
+  },
+  database: {
+    url: getRequiredEnv("DATABASE_URL"),
+    ssl: getBooleanEnv("DATABASE_SSL"),
+  },
+  workflow: {
+    triggerUrl: getEnv("LOGIC_APP_TRIGGER_URL"),
+    timeoutMs: getNumberEnv("LOGIC_APP_TIMEOUT_MS", DEFAULT_WORKFLOW_TIMEOUT_MS),
   },
 };
 

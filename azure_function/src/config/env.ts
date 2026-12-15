@@ -1,14 +1,10 @@
-const required = ["STORAGE_CONNECTION_STRING"];
+import { DEFAULT_BLOB_CONTAINER } from "../constants/appConstants";
+import { FunctionConfig } from "../types/config";
+import { getEnv, getRequiredEnv } from "../utils/envReader";
 
-for (const key of required) {
-  if (!process.env[key]) {
-    throw new Error(`Missing setting: ${key}`);
-  }
-}
-
-export const config = {
+export const config: FunctionConfig = {
   storage: {
-    connectionString: process.env.STORAGE_CONNECTION_STRING as string,
-    container: process.env.BLOB_CONTAINER || "documents",
+    connectionString: getRequiredEnv("STORAGE_CONNECTION_STRING"),
+    container: getEnv("BLOB_CONTAINER", DEFAULT_BLOB_CONTAINER),
   },
 };

@@ -1,28 +1,36 @@
 import { BlobServiceClient } from "@azure/storage-blob";
-import config from "../config/env";
-import { DocumentSummary, UploadResult } from "../types/document";
+import { StorageConfig } from "../types/config";
+import { UploadedFile } from "../types/document";
+import { toBlobName } from "../utils/fileNameUtils";
 
-const containerClient = BlobServiceClient
-  .fromConnectionString(config.storage.connectionString)
-  .getContainerClient(config.storage.container);
+export const blobService = (config: StorageConfig) => {
+  const container = BlobServiceClient
+    .fromConnectionString(config.connectionString)
+    .getContainerClient(config.container);
 
-export async function uploadDocument(
-  buffer: Buffer,
-  originalName: string,
-  contentType: string,
-): Promise<UploadResult> {
-  const safeName = originalName.replace(/[^a-zA-Z0-9.\-_]/g, "_");
-  const blobName = `${Date.now()}-${safeName}`;
-  const blob = containerClient.getBlockBlobClient(blobName);
+  const upload = async (file: UploadedFile): Promise<string> => {
+    const blobName = toBlobName(file.originalname);
+    await container.getBlockBlobClient(blobName).uploadData(file.buffer, {
+      blobHTTPHeaders: { blobContentType: file.mimetype },
+    });
+    return blobName;
+  };
 
-  await blob.uploadData(buffer, { blobHTTPHeaders: { blobContentType: contentType } });
-  return { blobName, url: blob.url };
-}
+  const download = async (blobName: string): Promise<NodeJS.ReadableStream> => {
+    const response = await container.getBlockBlobClient(blobName).download();
+    if (!response.readableStreamBody) throw new Error("Blob has no content");
+    return response.readableStreamBody;
+  };
 
-export async function listDocuments(): Promise<DocumentSummary[]> {
-  const items: DocumentSummary[] = [];
-  for await (const b of containerClient.listBlobsFlat()) {
-    items.push({ name: b.name, size: b.properties.contentLength, uploadedAt: b.properties.createdOn });
-  }
-  return items;
-}
+  const remove = async (blobName: string): Promise<void> => {
+    await container.getBlockBlobClient(blobName).deleteIfExists();
+  };
+
+  return {
+    upload,
+    download,
+    remove,
+  };
+};
+
+export type BlobService = ReturnType<typeof blobService>;
