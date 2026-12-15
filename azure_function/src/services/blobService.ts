@@ -20,8 +20,15 @@ export const blobService = (config: StorageConfig) => {
     };
   };
 
+  const download = async (blobName: string): Promise<Buffer | null> => {
+    const blob = container.getBlobClient(blobName);
+    if (!(await blob.exists())) return null;
+    return blob.downloadToBuffer();
+  };
+
   return {
     getDocumentInfo,
+    download,
   };
 };
 
