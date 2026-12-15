@@ -13,10 +13,12 @@
   },
   "dependencies": {
     "@azure/functions": "^4.0.0",
-    "@azure/storage-blob": "^12.34.0"
+    "@azure/storage-blob": "^12.34.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^18.19.130",
+    "@types/pg": "^8.23.1",
     "rimraf": "^5.0.0",
     "typescript": "^5.0.0"
   }

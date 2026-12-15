@@ -5,3 +5,5 @@ export const getRequiredEnv = (key: string): string => {
 };
 
 export const getEnv = (key: string, fallback = ""): string => process.env[key] || fallback;
+
+export const getBooleanEnv = (key: string): boolean => process.env[key] === "true";

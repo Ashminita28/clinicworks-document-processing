@@ -7,3 +7,5 @@ export const errorResponse = (status: number, message: string): HttpResponseInit
   status,
   jsonBody: { error: message },
 });
+
+export const noContentResponse = (): HttpResponseInit => ({ status: HTTP_STATUS.NO_CONTENT });
