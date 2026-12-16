@@ -15,3 +15,7 @@ export interface Extraction {
   patientDob: string | null;
   readings: Reading[];
 }
+
+export interface AiExtractor {
+  extract: (text: string) => Promise<Extraction>;
+}

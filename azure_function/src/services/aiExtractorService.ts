@@ -1,18 +1,13 @@
 import { AiConfig } from "../types/config";
-import { Extraction } from "../types/extraction";
+import { AiExtractor, Extraction } from "../types/extraction";
 import { runStep } from "../utils/stepError";
-import { geminiExtractor } from "./geminiExtractor";
-
-export interface AiExtractor {
-  extract: (text: string) => Promise<Extraction>;
-}
-
+import { geminiExtractorService } from "./geminiExtractorService";
 
 const PROVIDERS = new Map<string, (config: AiConfig) => AiExtractor>([
-  ["gemini", (config) => geminiExtractor(config.gemini)],
+  ["gemini", (config) => geminiExtractorService(config.gemini)],
 ]);
 
-export const aiExtractor = (config: AiConfig): AiExtractor => {
+export const aiExtractorService = (config: AiConfig): AiExtractor => {
   const createProvider = (): AiExtractor => {
     const create = PROVIDERS.get(config.provider);
     if (!create) throw new Error(`Unknown AI_PROVIDER "${config.provider}", expected ${[...PROVIDERS.keys()].join(", ")}`);

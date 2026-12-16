@@ -1,11 +1,13 @@
 import { app, HttpRequest, HttpResponseInit, InvocationContext } from "@azure/functions";
 import { config } from "../config/env";
 import { ROUTES } from "../constants/appConstants";
-import { HTTP_STATUS } from "../constants/httpStatus";
-import { aiExtractor } from "../services/aiExtractor";
+import { HTTP_STATUS } from "../constants/httpConstants";
+import { aiExtractorService } from "../services/aiExtractorService";
 import { blobService } from "../services/blobService";
-import { ocrService } from "../services/ocr";
-import { pdfTextService } from "../services/pdfText";
+import { confidenceService } from "../services/confidenceService";
+import { ocrService } from "../services/ocrService";
+import { outcomeService } from "../services/outcomeService";
+import { pdfTextService } from "../services/pdfTextService";
 import { ProcessService, processService } from "../services/processService";
 import { ProcessDocumentRequest } from "../types/process";
 import { parseProcessDocumentRequest } from "../utils/processDocumentValidator";
@@ -29,14 +31,14 @@ export const processDocumentFunction = (documents: ProcessService) => {
       if (!result) {
         return errorResponse(HTTP_STATUS.NOT_FOUND, `File for document ${documentId} not found in storage`);
       }
-      if (result.error) {
-        context.error(`processDocument failed: documentId=${documentId} attempt=${attempt}: ${result.error}`);
+      if (result.status === "Failed") {
+        context.error(`processDocument failed: documentId=${documentId} attempt=${attempt}: ${result.errorMessage}`);
         return { status: HTTP_STATUS.INTERNAL_SERVER_ERROR, jsonBody: result };
       }
 
       context.log(
         `Document processed: documentId=${documentId} attempt=${attempt} textSource=${result.textSource} ` +
-          `type=${result.extraction?.documentType} readings=${result.extraction?.readings.length}`,
+          `type=${result.documentType} status=${result.status} confidence=${result.confidence}`,
       );
       return okResponse(result);
     } catch (err) {
@@ -51,11 +53,15 @@ export const processDocumentFunction = (documents: ProcessService) => {
   };
 };
 
-const pdfText = pdfTextService(blobService(config.storage), ocrService(config.ocr));
+const documents = processService(
+  pdfTextService(blobService(config.storage), ocrService(config.ocr)),
+  aiExtractorService(config.ai),
+  outcomeService(confidenceService()),
+);
 
 app.http("processDocument", {
   methods: ["POST"],
   authLevel: "function",
   route: ROUTES.processDocument,
-  handler: processDocumentFunction(processService(pdfText, aiExtractor(config.ai))).handler,
+  handler: processDocumentFunction(documents).handler,
 });

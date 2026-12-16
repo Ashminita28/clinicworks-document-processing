@@ -1,9 +1,5 @@
-export type DateOrder = "dayFirst" | "monthFirst" | "mixed";
-
-const NUMERIC_DATE = /(?<![\d/.-])(\d{1,2})\s*([/.-])\s*(\d{1,2})\s*\2\s*(\d{4}|\d{2})(?![\d/-])/;
-const STATED_DAY_FIRST = /\bDD?\s*[/.-]\s*MM?\s*[/.-]\s*YY/i;
-const STATED_MONTH_FIRST = /\bMM?\s*[/.-]\s*DD?\s*[/.-]\s*YY/i;
-const MONTHS_IN_YEAR = 12;
+import { MONTHS_IN_YEAR, NUMERIC_DATE, STATED_DAY_FIRST, STATED_MONTH_FIRST } from "../constants/dateConstants";
+import { DateOrder } from "../types/date";
 
 const toIsoDate = (year: number, month: number, day: number): string | null => {
   const date = new Date(Date.UTC(year, month - 1, day));
@@ -11,13 +7,11 @@ const toIsoDate = (year: number, month: number, day: number): string | null => {
   return isRealDate ? date.toISOString().slice(0, 10) : null;
 };
 
-
 const toFullYear = (year: string): number => {
   if (year.length === 4) return Number(year);
   const recent = 2000 + Number(year);
   return recent > new Date().getFullYear() ? recent - 100 : recent;
 };
-
 
 export const detectDateOrder = (documentText: string): DateOrder => {
   const dates = [...documentText.matchAll(new RegExp(NUMERIC_DATE, "g"))].map((match) => ({
@@ -34,7 +28,6 @@ export const detectDateOrder = (documentText: string): DateOrder => {
 };
 
 export const isNumericDate = (dateText: string): boolean => NUMERIC_DATE.test(dateText);
-
 
 export const resolveNumericDate = (dateText: string, order: DateOrder): string | null => {
   const match = NUMERIC_DATE.exec(dateText);

@@ -3,7 +3,7 @@ import { MIN_SELECTABLE_TEXT_CHARS } from "../constants/ocrConstants";
 import { DocumentText, PdfText } from "../types/document";
 import { runStep } from "../utils/stepError";
 import { BlobService } from "./blobService";
-import { OcrService } from "./ocr";
+import { OcrService } from "./ocrService";
 
 export const pdfTextService = (blobs: BlobService, ocr: OcrService) => {
   const readSelectableText = async (pdf: Buffer): Promise<PdfText> => {

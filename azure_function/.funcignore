@@ -5,6 +5,8 @@
 local.settings.json
 local.settings.json.example
 test
+tests
+dist/tests
 getting_started.md
 node_modules/@types/
 node_modules/azure-functions-core-tools/

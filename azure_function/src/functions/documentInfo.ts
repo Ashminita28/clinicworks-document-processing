@@ -1,7 +1,7 @@
 import { app, HttpRequest, HttpResponseInit, InvocationContext } from "@azure/functions";
 import { config } from "../config/env";
 import { ROUTES } from "../constants/appConstants";
-import { HTTP_STATUS } from "../constants/httpStatus";
+import { HTTP_STATUS } from "../constants/httpConstants";
 import { BlobService, blobService } from "../services/blobService";
 import { errorResponse, okResponse } from "../utils/responseBuilder";
 

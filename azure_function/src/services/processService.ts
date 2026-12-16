@@ -1,30 +1,24 @@
 import { EMPTY_EXTRACTION } from "../constants/extractionConstants";
-import { ProcessDocumentRequest, ProcessDocumentResult } from "../types/process";
+import { DocumentText } from "../types/document";
+import { AiExtractor } from "../types/extraction";
+import { ProcessDocumentRequest } from "../types/process";
+import { SaveResultRequest } from "../types/result";
 import { getErrorMessage } from "../utils/stepError";
-import { AiExtractor } from "./aiExtractor";
-import { PdfTextService } from "./pdfText";
+import { OutcomeService } from "./outcomeService";
+import { PdfTextService } from "./pdfTextService";
 
-export const processService = (pdfText: PdfTextService, ai: AiExtractor) => {
-  const process = async (request: ProcessDocumentRequest): Promise<ProcessDocumentResult | null> => {
-    const result: ProcessDocumentResult = {
-      documentId: request.documentId,
-      attempt: request.attempt,
-      textSource: null,
-      ocrConfidence: null,
-      extraction: null,
-    };
+export const processService = (pdfText: PdfTextService, ai: AiExtractor, outcomes: OutcomeService) => {
+  const process = async (request: ProcessDocumentRequest): Promise<SaveResultRequest | null> => {
+    let document: DocumentText | null = null;
 
     try {
-      const document = await pdfText.extract(request.blobName);
+      document = await pdfText.extract(request.blobName);
       if (!document) return null;
-      result.textSource = document.textSource;
-      result.ocrConfidence = document.ocrConfidence;
 
-      
-      result.extraction = document.text ? await ai.extract(document.text) : EMPTY_EXTRACTION;
-      return result;
+      const extraction = document.text ? await ai.extract(document.text) : EMPTY_EXTRACTION;
+      return outcomes.buildOutcome(request, document, extraction);
     } catch (err) {
-      return { ...result, error: getErrorMessage(err) };
+      return outcomes.buildFailure(request, document, getErrorMessage(err));
     }
   };
 
