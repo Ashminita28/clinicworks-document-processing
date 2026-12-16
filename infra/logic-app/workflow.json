@@ -1,0 +1,129 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "functionAppUrl": {
+        "type": "String",
+        "defaultValue": "https://<function-app-name>.azurewebsites.net"
+      },
+      "functionKey": {
+        "type": "String",
+        "defaultValue": "<function-host-key>"
+      }
+    },
+    "triggers": {
+      "Document_uploaded": {
+        "type": "Request",
+        "kind": "Http",
+        "inputs": {
+          "method": "POST",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "documentId": { "type": "integer" },
+              "blobName": { "type": "string" },
+              "attempt": { "type": "integer" }
+            },
+            "required": ["documentId", "blobName", "attempt"]
+          }
+        }
+      }
+    },
+    "actions": {
+      "Response": {
+        "type": "Response",
+        "kind": "Http",
+        "inputs": {
+          "statusCode": 202,
+          "body": {
+            "documentId": "@triggerBody()?['documentId']",
+            "attempt": "@triggerBody()?['attempt']"
+          }
+        },
+        "runAfter": {}
+      },
+      "Save_processing": {
+        "type": "Http",
+        "inputs": {
+          "method": "POST",
+          "uri": "@{parameters('functionAppUrl')}/api/save-result",
+          "headers": {
+            "Content-Type": "application/json",
+            "x-functions-key": "@parameters('functionKey')"
+          },
+          "body": {
+            "documentId": "@triggerBody()?['documentId']",
+            "attempt": "@triggerBody()?['attempt']",
+            "status": "Processing"
+          },
+          "retryPolicy": { "type": "fixed", "count": 3, "interval": "PT10S" }
+        },
+        "runAfter": { "Response": ["Succeeded"] },
+        "runtimeConfiguration": { "secureData": { "properties": ["inputs"] } }
+      },
+      "Process_document": {
+        "type": "Http",
+        "inputs": {
+          "method": "POST",
+          "uri": "@{parameters('functionAppUrl')}/api/process-document",
+          "headers": {
+            "Content-Type": "application/json",
+            "x-functions-key": "@parameters('functionKey')"
+          },
+          "body": {
+            "documentId": "@triggerBody()?['documentId']",
+            "blobName": "@triggerBody()?['blobName']",
+            "attempt": "@triggerBody()?['attempt']"
+          },
+          "retryPolicy": { "type": "fixed", "count": 2, "interval": "PT30S" }
+        },
+        "limit": { "timeout": "PT8M" },
+        "runAfter": { "Save_processing": ["Succeeded"] },
+        "runtimeConfiguration": { "secureData": { "properties": ["inputs"] } }
+      },
+      "Save_result": {
+        "type": "Http",
+        "inputs": {
+          "method": "POST",
+          "uri": "@{parameters('functionAppUrl')}/api/save-result",
+          "headers": {
+            "Content-Type": "application/json",
+            "x-functions-key": "@parameters('functionKey')"
+          },
+          "body": "@body('Process_document')",
+          "retryPolicy": { "type": "fixed", "count": 3, "interval": "PT10S" }
+        },
+        "runAfter": { "Process_document": ["Succeeded"] },
+        "runtimeConfiguration": { "secureData": { "properties": ["inputs"] } }
+      },
+      "Read_error": {
+        "type": "Compose",
+        "inputs": "@json(if(startsWith(string(coalesce(body('Process_document'), '')), '{'), string(body('Process_document')), '{}'))",
+        "runAfter": { "Process_document": ["Failed", "TimedOut", "Skipped"] }
+      },
+      "Save_failed": {
+        "type": "Http",
+        "inputs": {
+          "method": "POST",
+          "uri": "@{parameters('functionAppUrl')}/api/save-result",
+          "headers": {
+            "Content-Type": "application/json",
+            "x-functions-key": "@parameters('functionKey')"
+          },
+          "body": {
+            "documentId": "@triggerBody()?['documentId']",
+            "attempt": "@triggerBody()?['attempt']",
+            "status": "Failed",
+            "errorMessage": "@coalesce(outputs('Read_error')?['errorMessage'], outputs('Read_error')?['error'], 'Processing failed or timed out without an error message')"
+          },
+          "retryPolicy": { "type": "fixed", "count": 3, "interval": "PT10S" }
+        },
+        "runAfter": { "Read_error": ["Succeeded"] },
+        "runtimeConfiguration": { "secureData": { "properties": ["inputs"] } }
+      }
+    },
+    "outputs": {}
+  },
+  "parameters": {}
+}

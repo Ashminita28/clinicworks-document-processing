@@ -5,7 +5,7 @@ export const workflowService = (config: WorkflowConfig) => {
   const isConfigured = (): boolean => config.triggerUrl.length > 0;
 
   const start = async (request: WorkflowRequest): Promise<void> => {
-    const response = await fetch(config.triggerUrl, {
+    const response = await fetch(new URL(config.triggerUrl), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request),

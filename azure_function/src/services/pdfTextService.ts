@@ -1,4 +1,3 @@
-import { extractText } from "unpdf";
 import { MIN_SELECTABLE_TEXT_CHARS } from "../constants/ocrConstants";
 import { DocumentText, PdfText } from "../types/document";
 import { runStep } from "../utils/stepError";
@@ -7,6 +6,8 @@ import { OcrService } from "./ocrService";
 
 export const pdfTextService = (blobs: BlobService, ocr: OcrService) => {
   const readSelectableText = async (pdf: Buffer): Promise<PdfText> => {
+    // unpdf is ESM only; a static import fails on Node versions before 22.12.
+    const { extractText } = await import("unpdf");
     const { text: pages, totalPages } = await extractText(new Uint8Array(pdf));
     const text = pages.join("\n\n").trim();
     return { text, pageCount: totalPages, charCount: text.length };
