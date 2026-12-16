@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { Database } from "../config/database";
-import { HTTP_STATUS } from "../constants/httpStatus";
+import { HTTP_STATUS } from "../constants/httpConstants";
 
 export const healthController = (database: Database) => {
   const check = async (_req: Request, res: Response): Promise<void> => {

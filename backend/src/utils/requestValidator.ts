@@ -1,5 +1,5 @@
 import { DOCUMENT_STATUSES, MAX_PROCESSED_BY_LENGTH } from "../constants/documentConstants";
-import { HTTP_STATUS } from "../constants/httpStatus";
+import { HTTP_STATUS } from "../constants/httpConstants";
 import { DocumentStatus } from "../types/document";
 import { HttpError } from "../types/httpError";
 
