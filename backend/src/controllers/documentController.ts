@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { DEFAULT_PROCESSED_BY, PDF_MIME_TYPE, UPLOAD_FIELD_NAME } from "../constants/documentConstants";
-import { HTTP_STATUS } from "../constants/httpStatus";
+import { HTTP_STATUS } from "../constants/httpConstants";
 import { DocumentService } from "../services/documentService";
 import { HttpError } from "../types/httpError";
 import { toHeaderName } from "../utils/fileNameUtils";

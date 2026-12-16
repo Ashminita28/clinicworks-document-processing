@@ -2,7 +2,7 @@ import { app, HttpRequest, HttpResponseInit, InvocationContext } from "@azure/fu
 import { createDatabase } from "../config/database";
 import { config } from "../config/env";
 import { ROUTES } from "../constants/appConstants";
-import { HTTP_STATUS } from "../constants/httpStatus";
+import { HTTP_STATUS } from "../constants/httpConstants";
 import { FAILED_DOCUMENT_EVENT } from "../constants/resultConstants";
 import { resultRepository } from "../repositories/resultRepository";
 import { ResultService, resultService } from "../services/resultService";

@@ -1,8 +1,8 @@
 import { READING_CONTEXTS } from "../constants/extractionConstants";
 import { DOCUMENT_TYPES } from "../constants/resultConstants";
+import { DateOrder } from "../types/date";
 import { Extraction, Reading } from "../types/extraction";
-import { DateOrder, detectDateOrder, isNumericDate, resolveNumericDate } from "./dateResolver";
-
+import { detectDateOrder, isNumericDate, resolveNumericDate } from "./dateResolver";
 
 const malformed = (detail: string): Error => new Error(`Malformed AI response: ${detail}`);
 
@@ -33,7 +33,6 @@ const parseNullableDate = (field: string, value: unknown): string | null => {
 
 const parseNullableText = (field: string, value: unknown): string | null =>
   value === null ? null : parseText(field, value);
-
 
 const resolveDate = (dateText: string | null, modelDate: string | null, order: DateOrder): string | null => {
   if (!dateText) return null;

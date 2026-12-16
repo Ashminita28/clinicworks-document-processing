@@ -1,4 +1,4 @@
-const VALIDATION_ERROR_NAME = "ValidationError";
+import { VALIDATION_ERROR_NAME } from "../constants/errorConstants";
 
 export const validationError = (message: string): Error => {
   const error = new Error(message);

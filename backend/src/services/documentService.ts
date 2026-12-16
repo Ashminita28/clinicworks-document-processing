@@ -1,4 +1,4 @@
-import { HTTP_STATUS } from "../constants/httpStatus";
+import { HTTP_STATUS } from "../constants/httpConstants";
 import { DocumentRepository } from "../repositories/documentRepository";
 import {
   DocumentDetails,

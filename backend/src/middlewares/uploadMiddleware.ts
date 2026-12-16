@@ -1,7 +1,7 @@
 import { Request } from "express";
 import multer, { FileFilterCallback } from "multer";
 import { MAX_FILE_SIZE_BYTES, PDF_MIME_TYPE, UPLOAD_FIELD_NAME } from "../constants/documentConstants";
-import { HTTP_STATUS } from "../constants/httpStatus";
+import { HTTP_STATUS } from "../constants/httpConstants";
 import { HttpError } from "../types/httpError";
 
 export const uploadMiddleware = () => {

@@ -1,20 +1,13 @@
 import createClient, {
   AnalyzeOperationOutput,
-  AnalyzeResultOutput,
   getLongRunningPoller,
   isUnexpected,
 } from "@azure-rest/ai-document-intelligence";
 import { OCR_MODEL_ID, OCR_POLL_INTERVAL_MS, OCR_TIMEOUT_MS } from "../constants/ocrConstants";
 import { OcrConfig } from "../types/config";
 import { OcrText } from "../types/document";
+import { averageWordConfidence } from "../utils/ocrConfidenceCalculator";
 import { runStep } from "../utils/stepError";
-
-const averageWordConfidence = (result: AnalyzeResultOutput): number | null => {
-  const confidences = result.pages.flatMap((page) => page.words ?? []).map((word) => word.confidence);
-  if (confidences.length === 0) return null;
-  const average = confidences.reduce((sum, confidence) => sum + confidence, 0) / confidences.length;
-  return Number(average.toFixed(4));
-};
 
 export const ocrService = (config: OcrConfig) => {
   const analyze = async (pdf: Buffer): Promise<OcrText> => {
