@@ -3,6 +3,7 @@ import { EMPTY_VALUE } from "../constants/appConstants";
 import { IN_PROGRESS_STATUSES } from "../constants/documentConstants";
 import type { DocumentRecord } from "../types";
 import { formatConfidence, formatDate, formatDateTime, formatMeasure } from "../utils/documentFormatter";
+import { canRetry } from "../utils/retryChecker";
 import { StatusBadge } from "./StatusBadge";
 
 interface Props {
@@ -12,7 +13,11 @@ interface Props {
 }
 
 export function DocumentRow({ doc, retrying, onRetry }: Props) {
-  const inProgress = IN_PROGRESS_STATUSES.includes(doc.status);
+  const retryable = canRetry(doc);
+  const stuck = retryable && IN_PROGRESS_STATUSES.includes(doc.status);
+  const retryTitle = stuck
+    ? "Processing seems stuck. Send this document through the workflow again"
+    : "Send this document through the workflow again";
 
   return (
     <tr>
@@ -37,8 +42,8 @@ export function DocumentRow({ doc, retrying, onRetry }: Props) {
         <button
           type="button"
           className="secondary small"
-          disabled={inProgress || retrying}
-          title={inProgress ? "Processing in progress" : "Send this document through the workflow again"}
+          disabled={!retryable || retrying}
+          title={retryable ? retryTitle : "Processing in progress"}
           onClick={() => onRetry(doc.id)}
         >
           {retrying ? "Retrying…" : "Retry"}

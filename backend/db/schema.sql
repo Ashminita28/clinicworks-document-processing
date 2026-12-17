@@ -19,8 +19,12 @@ CREATE TABLE IF NOT EXISTS documents (
   text_source        TEXT         CHECK (text_source IN ('text', 'ocr')),
   extraction_details JSONB,                      
   retry_count        INTEGER      NOT NULL DEFAULT 0 CHECK (retry_count >= 0),
-  created_at         TIMESTAMPTZ  NOT NULL DEFAULT now()
+  created_at         TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  last_attempt_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
+
+-- Adds the column to a table created before it existed.
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS last_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
 
 CREATE INDEX IF NOT EXISTS idx_documents_status     ON documents (status);
@@ -44,6 +48,7 @@ COMMENT ON COLUMN documents.text_source        IS 'text (selectable PDF text) or
 COMMENT ON COLUMN documents.extraction_details IS 'All candidate readings, rule decisions and score breakdown';
 COMMENT ON COLUMN documents.retry_count        IS 'Times the document was retried; also the attempt number used by the stale-run guard';
 COMMENT ON COLUMN documents.created_at         IS 'When the row was created (upload time)';
+COMMENT ON COLUMN documents.last_attempt_at    IS 'When the current attempt started (upload or retry); used to find stuck documents';
 
 COMMIT;
 
