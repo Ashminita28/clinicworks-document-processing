@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc",
     "watch": "tsc -w",
+    "typecheck": "tsc --noEmit",
     "clean": "rimraf dist",
     "prestart": "npm run clean && npm run build",
     "start": "func start",
