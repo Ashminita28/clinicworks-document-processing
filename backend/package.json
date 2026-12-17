@@ -1,13 +1,13 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "ClinicWorks web app: upload API, processed documents API and dashboard",
+  "description": "ClinicWorks web app: upload API and processed documents API",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "postbuild": "npm --prefix ../frontend run build && node -e \"require('fs').cpSync('../frontend/dist','dist/public',{recursive:true})\"",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "test": "node --import tsx --test \"tests/**/*.test.ts\"",
     "start": "node dist/server.js"
   },
   "keywords": [],

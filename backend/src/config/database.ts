@@ -1,5 +1,6 @@
-import { Pool, QueryResult, QueryResultRow, types } from "pg";
+import { Pool, QueryConfig, QueryResult, QueryResultRow, types } from "pg";
 import {
+  HEALTH_QUERY_TIMEOUT_MS,
   PG_DATE_TYPE,
   PG_NUMERIC_TYPE,
   POOL_CONNECTION_TIMEOUT_MS,
@@ -26,7 +27,7 @@ export const createDatabase = (config: DatabaseConfig) => {
 
   const isHealthy = async (): Promise<boolean> => {
     try {
-      await pool.query("SELECT 1");
+      await pool.query({ text: "SELECT 1", query_timeout: HEALTH_QUERY_TIMEOUT_MS } as QueryConfig);
       return true;
     } catch (err) {
       console.error("Database health check failed:", (err as Error).message);

@@ -17,6 +17,7 @@ export interface DocumentRecord {
   textSource: "text" | "ocr" | null;
   retryCount: number;
   createdAt: string;
+  retryAvailableAt: string | null;
 }
 
 export interface SubmitResponse {

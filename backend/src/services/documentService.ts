@@ -1,3 +1,4 @@
+import { STUCK_AFTER_MINUTES } from "../constants/documentConstants";
 import { HTTP_STATUS } from "../constants/httpConstants";
 import { DocumentRepository } from "../repositories/documentRepository";
 import {
@@ -67,7 +68,7 @@ export const documentService = (repository: DocumentRepository, blobs: BlobServi
       const existing = await getById(id);
       throw new HttpError(
         HTTP_STATUS.CONFLICT,
-        `Document ${id} is already ${existing.status}; wait for it to finish before retrying`,
+        `Document ${id} is still ${existing.status}; it can be retried ${STUCK_AFTER_MINUTES} minutes after it started`,
       );
     }
     return startWorkflow(document);
