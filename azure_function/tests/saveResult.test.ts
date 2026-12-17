@@ -51,10 +51,11 @@ const send = async (body: string, row: { id: number; retryCount: number } | null
   };
   const database = { query } as unknown as Database;
   const request = new HttpRequest({ method: "POST", url: "http://localhost/api/save-result", body: { string: body } });
-  const context = new InvocationContext({ logHandler: () => undefined });
+  const logs: string[] = [];
+  const context = new InvocationContext({ logHandler: (_level, ...args) => logs.push(args.join(" ")) });
 
   const response = await saveResultFunction(resultService(resultRepository(database))).handler(request, context);
-  return { response, updates };
+  return { response, updates, logs };
 };
 
 test("saves the process-document output unchanged, with details in extraction_details", async () => {
@@ -68,8 +69,31 @@ test("saves the process-document output unchanged, with details in extraction_de
 test("returns 200 with updated false for a stale attempt", async () => {
   const { response, updates } = await send(JSON.stringify(PROCESS_OUTPUT), { id: 1005, retryCount: 1 });
   assert.equal(response.status, 200);
-  assert.deepEqual(response.jsonBody, { updated: false });
+  assert.deepEqual(response.jsonBody, { updated: false, reason: "stale" });
   assert.equal(updates.length, 0);
+});
+
+const failure = (errorMessage: string | null) =>
+  JSON.stringify({ documentId: 1005, attempt: 2, status: "Failed", errorMessage });
+
+const failureLogs = (logs: string[]) => logs.filter((line) => line.startsWith("DOCUMENT_FAILED"));
+
+test("logs one DOCUMENT_FAILED line when a document fails", async () => {
+  const { logs } = await send(failure("PDF text extraction failed:\nInvalid PDF structure."), { id: 1005, retryCount: 2 });
+  assert.deepEqual(failureLogs(logs), [
+    "DOCUMENT_FAILED documentId=1005 attempt=2 reason=PDF text extraction failed: Invalid PDF structure.",
+  ]);
+});
+
+test("logs the reason as unknown when a failure has no message", async () => {
+  const { logs } = await send(failure(null), { id: 1005, retryCount: 2 });
+  assert.deepEqual(failureLogs(logs), ["DOCUMENT_FAILED documentId=1005 attempt=2 reason=unknown"]);
+});
+
+test("does not log DOCUMENT_FAILED for a stale failure or a success", async () => {
+  const stale = await send(failure("old run"), { id: 1005, retryCount: 3 });
+  const success = await send(JSON.stringify(PROCESS_OUTPUT), { id: 1005, retryCount: 0 });
+  assert.deepEqual(failureLogs([...stale.logs, ...success.logs]), []);
 });
 
 test("returns 404 when the document does not exist", async () => {

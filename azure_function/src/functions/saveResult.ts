@@ -3,10 +3,10 @@ import { createDatabase } from "../config/database";
 import { config } from "../config/env";
 import { ROUTES } from "../constants/appConstants";
 import { HTTP_STATUS } from "../constants/httpConstants";
-import { FAILED_DOCUMENT_EVENT } from "../constants/resultConstants";
 import { resultRepository } from "../repositories/resultRepository";
 import { ResultService, resultService } from "../services/resultService";
 import { SaveResultRequest } from "../types/result";
+import { failedDocumentLog } from "../utils/failedDocumentLog";
 import { errorResponse, noContentResponse, okResponse } from "../utils/responseBuilder";
 import { parseSaveResultRequest } from "../utils/saveResultValidator";
 import { isValidationError, validationError } from "../utils/validationError";
@@ -30,12 +30,12 @@ export const saveResultFunction = (results: ResultService) => {
       }
       if (outcome === "stale") {
         context.warn(`Ignored stale result: documentId=${documentId} attempt=${attempt} status=${status}`);
-        return okResponse({ updated: false });
+        return okResponse({ updated: false, reason: "stale" });
       }
 
       context.log(`Result saved: documentId=${documentId} attempt=${attempt} status=${status}`);
       if (status === "Failed") {
-        context.error(`${FAILED_DOCUMENT_EVENT}: documentId=${documentId} attempt=${attempt}`);
+        context.error(failedDocumentLog(result));
       }
       return noContentResponse();
     } catch (err) {
