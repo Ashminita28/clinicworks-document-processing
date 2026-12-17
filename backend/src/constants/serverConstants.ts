@@ -7,6 +7,5 @@ export const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 export const ROUTES = {
   health: "/health",
-  api: "/api",
   documents: "/api/documents",
 } as const;

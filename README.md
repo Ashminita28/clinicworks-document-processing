@@ -5,10 +5,10 @@ Clinical document processing on Azure: upload a PDF, classify it as Blood Pressu
 | Folder | What it is |
 |---|---|
 | `frontend/` | React + TypeScript + Vite dashboard (upload, Processed Documents, Retry) |
-| `backend/` | Express + TypeScript API; serves the built frontend |
+| `backend/` | Express + TypeScript API |
 | `azure_function/` | Azure Functions (processing logic) |
 | `backend/db/schema.sql` | PostgreSQL schema |
-| `docker-compose.yml` | Local PostgreSQL |
+| `docker-compose.yml` | Local PostgreSQL; with `--profile app` also the backend and the frontend |
 
 ## Run locally
 
@@ -32,10 +32,10 @@ npm run dev
 
 Without the Logic App (`LOGIC_APP_TRIGGER_URL` empty), uploads are stored and stay `Pending`.
 
-## Build for deployment
+## Run in containers
 
 ```bash
-cd frontend && npm install
-cd ../backend && npm install && npm run build   # builds the frontend too, into backend/dist/public
-npm start                                       # serves the API and the dashboard on one port
+docker compose --profile app up --build   # http://localhost:8080
 ```
+
+`backend/` and `frontend/` each have their own Dockerfile and are deployed separately. See [docs/deployment.md](docs/deployment.md).
