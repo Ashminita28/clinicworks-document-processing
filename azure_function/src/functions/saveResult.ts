@@ -7,7 +7,7 @@ import { FAILED_DOCUMENT_EVENT } from "../constants/resultConstants";
 import { resultRepository } from "../repositories/resultRepository";
 import { ResultService, resultService } from "../services/resultService";
 import { SaveResultRequest } from "../types/result";
-import { errorResponse, noContentResponse } from "../utils/responseBuilder";
+import { errorResponse, noContentResponse, okResponse } from "../utils/responseBuilder";
 import { parseSaveResultRequest } from "../utils/saveResultValidator";
 import { isValidationError, validationError } from "../utils/validationError";
 
@@ -30,7 +30,7 @@ export const saveResultFunction = (results: ResultService) => {
       }
       if (outcome === "stale") {
         context.warn(`Ignored stale result: documentId=${documentId} attempt=${attempt} status=${status}`);
-        return noContentResponse();
+        return okResponse({ updated: false });
       }
 
       context.log(`Result saved: documentId=${documentId} attempt=${attempt} status=${status}`);
