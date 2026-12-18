@@ -1,0 +1,235 @@
+{
+    "definition": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "triggers": {
+            "Document_uploaded": {
+                "type": "Request",
+                "kind": "Http",
+                "inputs": {
+                    "method": "POST",
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "documentId": {
+                                "type": "integer"
+                            },
+                            "blobName": {
+                                "type": "string"
+                            },
+                            "attempt": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "documentId",
+                            "blobName",
+                            "attempt"
+                        ]
+                    }
+                },
+                "description": "",
+                "runtimeConfiguration": {
+                    "secureData": {
+                        "properties": [
+                            "inputs"
+                        ]
+                    }
+                }
+            }
+        },
+        "actions": {
+            "Response": {
+                "runAfter": {},
+                "type": "Response",
+                "kind": "Http",
+                "inputs": {
+                    "statusCode": 202,
+                    "body": {
+                        "documentId": "@triggerBody()?['documentId']",
+                        "attempt": "@triggerBody()?['attempt']"
+                    }
+                },
+                "runtimeConfiguration": {
+                    "secureData": {
+                        "properties": [
+                            "inputs"
+                        ]
+                    }
+                }
+            },
+            "Save_processing": {
+                "runAfter": {
+                    "Response": [
+                        "Succeeded"
+                    ]
+                },
+                "type": "Http",
+                "inputs": {
+                    "uri": "@{parameters('functionAppUrl')}/api/save-result",
+                    "method": "POST",
+                    "headers": {
+                        "Content-Type": "application/json",
+                        "x-functions-key": "@parameters('functionKey')"
+                    },
+                    "body": {
+                        "documentId": "@triggerBody()?['documentId']",
+                        "attempt": "@triggerBody()?['attempt']",
+                        "status": "Processing"
+                    },
+                    "retryPolicy": {
+                        "type": "fixed",
+                        "count": 3,
+                        "interval": "PT10S"
+                    }
+                },
+                "runtimeConfiguration": {
+                    "secureData": {
+                        "properties": [
+                            "inputs"
+                        ]
+                    }
+                }
+            },
+            "Process_document": {
+                "runAfter": {
+                    "Save_processing": [
+                        "Succeeded"
+                    ]
+                },
+                "limit": {
+                    "timeout": "PT8M"
+                },
+                "type": "Http",
+                "inputs": {
+                    "uri": "@{parameters('functionAppUrl')}/api/process-document",
+                    "method": "POST",
+                    "headers": {
+                        "Content-Type": "application/json",
+                        "x-functions-key": "@parameters('functionKey')"
+                    },
+                    "body": {
+                        "documentId": "@triggerBody()?['documentId']",
+                        "blobName": "@{triggerBody()?['blobName']}",
+                        "attempt": "@triggerBody()?['attempt']"
+                    },
+                    "retryPolicy": {
+                        "type": "fixed",
+                        "count": 3,
+                        "interval": "PT30S"
+                    }
+                },
+                "runtimeConfiguration": {
+                    "secureData": {
+                        "properties": [
+                            "inputs"
+                        ]
+                    }
+                }
+            },
+            "Save_result": {
+                "runAfter": {
+                    "Process_document": [
+                        "Succeeded"
+                    ]
+                },
+                "type": "Http",
+                "inputs": {
+                    "uri": "@{parameters('functionAppUrl')}/api/save-result",
+                    "method": "POST",
+                    "headers": {
+                        "Content-Type": "application/json",
+                        "x-functions-key": "@parameters('functionKey')"
+                    },
+                    "body": "@body('Process_document')",
+                    "retryPolicy": {
+                        "type": "fixed",
+                        "count": 3,
+                        "interval": "PT10S"
+                    }
+                },
+                "runtimeConfiguration": {
+                    "secureData": {
+                        "properties": [
+                            "inputs"
+                        ]
+                    }
+                }
+            },
+            "Read_error": {
+                "runAfter": {
+                    "Process_document": [
+                        "Failed",
+                        "TimedOut",
+                        "Skipped"
+                    ]
+                },
+                "type": "Compose",
+                "inputs": "@json(if(startsWith(string(coalesce(body('Process_document'), '')), '{'), string(body('Process_document')), '{}'))",
+                "runtimeConfiguration": {
+                    "secureData": {
+                        "properties": [
+                            "inputs"
+                        ]
+                    }
+                }
+            },
+            "Save_failed": {
+                "runAfter": {
+                    "Read_error": [
+                        "Succeeded"
+                    ]
+                },
+                "type": "Http",
+                "inputs": {
+                    "uri": "@{parameters('functionAppUrl')}/api/save-result",
+                    "method": "POST",
+                    "headers": {
+                        "Content-Type": "application/json",
+                        "x-functions-key": "@parameters('functionKey')"
+                    },
+                    "body": {
+                        "documentId": "@triggerBody()?['documentId']",
+                        "attempt": "@triggerBody()?['attempt']",
+                        "status": "Failed",
+                        "errorMessage": "@coalesce(outputs('Read_error')?['errorMessage'], outputs('Read_error')?['error'], 'Processing failed or timed out without an error message')"
+                    }
+                },
+                "runtimeConfiguration": {
+                    "secureData": {
+                        "properties": [
+                            "inputs"
+                        ]
+                    }
+                }
+            }
+        },
+        "outputs": {},
+        "parameters": {
+            "functionAppUrl": {
+                "defaultValue": "https://<function-app-name>.azurewebsites.net",
+                "type": "String"
+            },
+            "functionKey": {
+                "defaultValue": "<FUNCTION_KEY>",
+                "type": "String"
+            },
+            "$connections": {
+                "type": "Object",
+                "defaultValue": {}
+            }
+        }
+    },
+    "parameters": {
+        "functionAppUrl": {
+            "value": "https://<function-app-name>.azurewebsites.net"
+        },
+        "functionKey": {
+            "value": "<FUNCTION_KEY>"
+        },
+        "$connections": {
+            "type": "Object",
+            "value": {}
+        }
+    }
+}

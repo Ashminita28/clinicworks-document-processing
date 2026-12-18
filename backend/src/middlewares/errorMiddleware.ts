@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { MulterError } from "multer";
 import { MAX_FILE_SIZE_MB } from "../constants/documentConstants";
-import { HTTP_STATUS } from "../constants/httpStatus";
+import { HTTP_STATUS } from "../constants/httpConstants";
 import { HttpError } from "../types/httpError";
 
 export const errorMiddleware = () => {

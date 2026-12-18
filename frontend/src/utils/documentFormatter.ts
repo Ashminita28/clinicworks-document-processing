@@ -19,7 +19,7 @@ export const formatDateTime = (value: string | null): string => {
 
 export const formatMeasure = ({ measure, classification }: Pick<DocumentRecord, "measure" | "classification">): string => {
   if (!measure) return EMPTY_VALUE;
-  return classification ? `${measure} (${classification})` : measure;
+  return classification && !measure.includes(classification) ? `${measure} (${classification})` : measure;
 };
 
 export const formatConfidence = (score: number | null): string =>

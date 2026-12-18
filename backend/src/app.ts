@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import express, { Express } from "express";
 import { Database } from "./config/database";
 import { JSON_BODY_LIMIT, ROUTES } from "./constants/serverConstants";
@@ -24,25 +22,11 @@ export const createApp = (config: AppConfig, database: Database): Express => {
   const health = healthController(database);
   const errors = errorMiddleware();
 
-  const serveFrontend = (): void => {
-    const candidates = [path.join(__dirname, "public"), path.resolve(__dirname, "../../frontend/dist")];
-    const frontendDir = candidates.find((dir) => fs.existsSync(path.join(dir, "index.html")));
-
-    if (!frontendDir) {
-      console.warn("Frontend not found; serving the API only");
-      return;
-    }
-    app.use(express.static(frontendDir));
-  };
-
   app.disable("x-powered-by");
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
   app.get(ROUTES.health, health.check);
   app.use(ROUTES.documents, documentRoutes(documents, uploadMiddleware()));
-  app.use(ROUTES.api, errors.notFound);
-
-  serveFrontend();
 
   app.use(errors.notFound);
   app.use(errors.handleError);

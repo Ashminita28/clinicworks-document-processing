@@ -1,12 +1,18 @@
 import { Database } from "../config/database";
-import { MAX_ERROR_MESSAGE_LENGTH, MAX_LISTED_DOCUMENTS, RETRYABLE_STATUSES } from "../constants/documentConstants";
+import {
+  IN_PROGRESS_STATUSES,
+  MAX_ERROR_MESSAGE_LENGTH,
+  MAX_LISTED_DOCUMENTS,
+  RETRYABLE_STATUSES,
+  STUCK_AFTER_MINUTES,
+} from "../constants/documentConstants";
 import { DocumentDetails, DocumentRecord, DocumentRow, DocumentStatus } from "../types/document";
 import { toDocumentDetails, toDocumentRecord } from "../utils/documentMapper";
 
 const COLUMNS = `
   id, blob_name, original_name, document_type, measure, classification, measure_date,
   processed_at, processed_by, status, confidence_score, error_message, text_source,
-  retry_count, created_at`;
+  retry_count, created_at, last_attempt_at`;
 
 export const documentRepository = (database: Database) => {
   const create = async (blobName: string, originalName: string, processedBy: string): Promise<DocumentRecord> => {
@@ -45,10 +51,13 @@ export const documentRepository = (database: Database) => {
           SET status = 'Pending',
               retry_count = retry_count + 1,
               error_message = NULL,
-              processed_by = COALESCE($3, processed_by)
-        WHERE id = $1 AND status = ANY($2::text[])
+              processed_by = COALESCE($3, processed_by),
+              last_attempt_at = now()
+        WHERE id = $1
+          AND (status = ANY($2::text[])
+               OR (status = ANY($4::text[]) AND last_attempt_at <= now() - make_interval(mins => $5)))
         RETURNING ${COLUMNS}`,
-      [id, RETRYABLE_STATUSES, processedBy ?? null],
+      [id, RETRYABLE_STATUSES, processedBy ?? null, IN_PROGRESS_STATUSES, STUCK_AFTER_MINUTES],
     );
     return rows.length > 0 ? toDocumentRecord(rows[0]) : null;
   };

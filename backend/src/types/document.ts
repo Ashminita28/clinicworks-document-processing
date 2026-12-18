@@ -18,6 +18,7 @@ export interface DocumentRow {
   text_source: TextSource | null;
   retry_count: number;
   created_at: Date;
+  last_attempt_at: Date;
   extraction_details?: unknown;
 }
 
@@ -37,6 +38,7 @@ export interface DocumentRecord {
   textSource: TextSource | null;
   retryCount: number;
   createdAt: string;
+  retryAvailableAt: string | null;
 }
 
 export interface DocumentDetails extends DocumentRecord {

@@ -1,5 +1,5 @@
 import { HttpResponseInit } from "@azure/functions";
-import { HTTP_STATUS } from "../constants/httpStatus";
+import { HTTP_STATUS } from "../constants/httpConstants";
 
 export const okResponse = (body: unknown): HttpResponseInit => ({ status: HTTP_STATUS.OK, jsonBody: body });
 

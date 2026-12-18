@@ -19,5 +19,29 @@ services:
       timeout: 5s
       retries: 10
 
+
+  backend:
+    profiles: [app]
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      PORT: 8080
+      DATABASE_URL: postgresql://${POSTGRES_USER:-clinicworks}:${POSTGRES_PASSWORD:-clinicworks}@postgres:5432/${POSTGRES_DB:-clinicworks}
+      DATABASE_SSL: "false"
+      LOGIC_APP_TRIGGER_URL: ""
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    profiles: [app]
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      - backend
+
 volumes:
   pgdata:

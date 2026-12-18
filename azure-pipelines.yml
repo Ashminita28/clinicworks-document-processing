@@ -1,0 +1,231 @@
+
+
+trigger:
+  branches:
+    include:
+      - main
+      - development
+
+parameters:
+  - name: selfHosted
+    displayName: Use the self-hosted agent
+    type: boolean
+    default: false
+
+variables:
+  azureConnection: sc-clinicworks
+  acrConnection: sc-clinicworks-acr
+  acrLoginServer: acrclinicworks2004.azurecr.io
+  frontendAppName: app-clinicworks-frontend-dev-2004
+  backendAppName: app-clinicworks-backend-dev-2004
+  functionAppName: func-clinicworks-dev-2004
+  nodeVersion: 22.x
+
+stages:
+  - stage: Build
+    displayName: Check and build
+    jobs:
+      - job: Backend
+        displayName: Backend
+        pool:
+          ${{ if parameters.selfHosted }}:
+            name: Default
+          ${{ else }}:
+            vmImage: ubuntu-latest
+        workspace:
+          clean: all
+        steps:
+          - task: UseNode@1
+            displayName: Use Node $(nodeVersion)
+            inputs:
+              version: $(nodeVersion)
+
+          - script: npm ci
+            displayName: Install
+            workingDirectory: backend
+          - script: npm run typecheck
+            displayName: Typecheck
+            workingDirectory: backend
+          - script: npm test
+            displayName: Test
+            workingDirectory: backend
+
+          - task: Docker@2
+            displayName: Build image
+            condition: and(succeeded(), ne(variables['Build.SourceBranch'], 'refs/heads/main'))
+            inputs:
+              command: build
+              repository: clinicworks-backend
+              Dockerfile: backend/Dockerfile
+              tags: $(Build.BuildId)
+          - task: Docker@2
+            displayName: Build and push image
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+            inputs:
+              command: buildAndPush
+              containerRegistry: $(acrConnection)
+              repository: clinicworks-backend
+              Dockerfile: backend/Dockerfile
+              tags: |
+                $(Build.BuildId)
+                latest
+
+      - job: Frontend
+        displayName: Frontend
+        pool:
+          ${{ if parameters.selfHosted }}:
+            name: Default
+          ${{ else }}:
+            vmImage: ubuntu-latest
+        workspace:
+          clean: all
+        steps:
+          - task: UseNode@1
+            displayName: Use Node $(nodeVersion)
+            inputs:
+              version: $(nodeVersion)
+
+          - script: npm ci
+            displayName: Install
+            workingDirectory: frontend
+          - script: npm run typecheck
+            displayName: Typecheck
+            workingDirectory: frontend
+          - script: npm test
+            displayName: Test
+            workingDirectory: frontend
+
+          - task: Docker@2
+            displayName: Build image
+            condition: and(succeeded(), ne(variables['Build.SourceBranch'], 'refs/heads/main'))
+            inputs:
+              command: build
+              repository: clinicworks-frontend
+              Dockerfile: frontend/Dockerfile
+              tags: $(Build.BuildId)
+          - task: Docker@2
+            displayName: Build and push image
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+            inputs:
+              command: buildAndPush
+              containerRegistry: $(acrConnection)
+              repository: clinicworks-frontend
+              Dockerfile: frontend/Dockerfile
+              tags: |
+                $(Build.BuildId)
+                latest
+
+      - job: FunctionApp
+        displayName: Function app
+        pool:
+          ${{ if parameters.selfHosted }}:
+            name: Default
+          ${{ else }}:
+            vmImage: windows-latest
+        workspace:
+          clean: all
+        steps:
+          - task: UseNode@1
+            displayName: Use Node $(nodeVersion)
+            inputs:
+              version: $(nodeVersion)
+
+          - script: npm ci
+            displayName: Install
+            workingDirectory: azure_function
+          - script: npm run typecheck
+            displayName: Typecheck
+            workingDirectory: azure_function
+          - script: npm test
+            displayName: Build and test
+            workingDirectory: azure_function
+          - script: npm prune --omit=dev
+            displayName: Remove development packages
+            workingDirectory: azure_function
+
+          - task: CopyFiles@2
+            displayName: Collect package files
+            inputs:
+              SourceFolder: azure_function
+              Contents: |
+                host.json
+                package.json
+                dist/src/**
+                node_modules/**
+              TargetFolder: $(Build.ArtifactStagingDirectory)/package
+          - task: ArchiveFiles@2
+            displayName: Create functionapp.zip
+            inputs:
+              rootFolderOrFile: $(Build.ArtifactStagingDirectory)/package
+              includeRootFolder: false
+              archiveFile: $(Build.ArtifactStagingDirectory)/functionapp.zip
+          - publish: $(Build.ArtifactStagingDirectory)/functionapp.zip
+            displayName: Publish function app artifact
+            artifact: functionapp
+
+  - stage: Deploy
+    displayName: Deploy to Azure
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: Backend
+        displayName: Deploy backend
+        environment: clinicworks-dev
+        pool:
+          ${{ if parameters.selfHosted }}:
+            name: Default
+          ${{ else }}:
+            vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: none
+                - task: AzureWebAppContainer@1
+                  displayName: Deploy to $(backendAppName)
+                  inputs:
+                    azureSubscription: $(azureConnection)
+                    appName: $(backendAppName)
+                    containers: $(acrLoginServer)/clinicworks-backend:$(Build.BuildId)
+
+      - deployment: Frontend
+        displayName: Deploy frontend
+        dependsOn: Backend
+        environment: clinicworks-dev
+        pool:
+          ${{ if parameters.selfHosted }}:
+            name: Default
+          ${{ else }}:
+            vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: none
+                - task: AzureWebAppContainer@1
+                  displayName: Deploy to $(frontendAppName)
+                  inputs:
+                    azureSubscription: $(azureConnection)
+                    appName: $(frontendAppName)
+                    containers: $(acrLoginServer)/clinicworks-frontend:$(Build.BuildId)
+
+      - deployment: FunctionApp
+        displayName: Deploy function app
+        environment: clinicworks-dev
+        pool:
+          ${{ if parameters.selfHosted }}:
+            name: Default
+          ${{ else }}:
+            vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureFunctionApp@2
+                  displayName: Deploy to $(functionAppName)
+                  inputs:
+                    connectedServiceNameARM: $(azureConnection)
+                    appType: functionApp
+                    appName: $(functionAppName)
+                    package: $(Pipeline.Workspace)/functionapp/functionapp.zip
+                    deploymentMethod: runFromPackage
