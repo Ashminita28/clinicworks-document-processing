@@ -1,4 +1,4 @@
-# Setup steps: docs/ci-cd.md
+
 
 trigger:
   branches:
@@ -7,7 +7,6 @@ trigger:
       - development
 
 parameters:
-  # Set the default to true to run on your own Windows agent (pool "Default").
   - name: selfHosted
     displayName: Use the self-hosted agent
     type: boolean
@@ -118,7 +117,6 @@ stages:
 
       - job: FunctionApp
         displayName: Function app
-        # The Function App runs on Windows and the package holds a native module, so it is built on Windows.
         pool:
           ${{ if parameters.selfHosted }}:
             name: Default
