@@ -2,10 +2,6 @@
 
 Clinical document processing on Azure: upload a PDF, classify it as Blood Pressure or HbA1c, extract the measure, store the result in PostgreSQL and view it on a dashboard. See [docs/architecture.md](docs/architecture.md) and [docs/day-wise-plan.md](docs/day-wise-plan.md).
 
-
-# Architecture Diagram 
-![alt text](Architecture.png)
-
 | Folder | What it is |
 |---|---|
 | `frontend/` | React + TypeScript + Vite dashboard (upload, Processed Documents, Retry) |
