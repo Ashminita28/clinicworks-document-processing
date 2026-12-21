@@ -2,3 +2,4 @@
 .env
 local.settings.json
 dist/
+infra/bicep/*.json
